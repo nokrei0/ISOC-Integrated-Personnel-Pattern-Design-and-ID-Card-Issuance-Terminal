@@ -1189,22 +1189,22 @@
                   </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;background:rgba(7,12,18,0.62);border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;font-size:9.5px;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;${isRevoked ? 'transform:rotate(0.8deg);border-color:rgba(255,92,108,0.35);' : ''}">
-                  <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;background:rgba(7,12,18,0.62);border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;font-size:9.5px;${isRevoked ? 'transform:rotate(0.8deg);border-color:rgba(255,92,108,0.35);' : ''}">
+                  <div>
                     <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">BUREAU UNIT</span>
-                    <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;color:#e6eef5;${isRevoked ? 'text-decoration:line-through;color:#ff8a95;' : ''}">${theme.kr}</b>
+                    <b style="color:#e6eef5;${isRevoked ? 'text-decoration:line-through;color:#ff8a95;' : ''}">${theme.kr}</b>
                   </div>
-                  <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+                  <div>
                     <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">ORIGIN / COMMS</span>
-                    <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;color:#e6eef5;">${escapeHtml(origin)}</b>
+                    <b style="color:#e6eef5;">${escapeHtml(origin)}</b>
                   </div>
-                  <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+                  <div>
                     <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">BIOMETRICS</span>
-                    <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;color:#e6eef5;">${escapeHtml(bio)}</b>
+                    <b style="color:#e6eef5;">${escapeHtml(bio)}</b>
                   </div>
-                  <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+                  <div>
                     <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">SECTOR / LOADOUT</span>
-                    <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;font-size:8.5px;color:${cardAccent};">${escapeHtml(loadout)}</b>
+                    <b style="color:${cardAccent};">${escapeHtml(loadout)}</b>
                   </div>
                 </div>
               </div>
@@ -1328,18 +1328,18 @@
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;background:rgba(7,12,18,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:9px 10px;font-size:9.5px;margin-top:6px;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;${isRevoked ? 'transform:rotate(1deg);border-color:rgba(255,92,108,0.35);' : ''}">
-              <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;background:rgba(7,12,18,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:9px 10px;font-size:9.5px;margin-top:6px;${isRevoked ? 'transform:rotate(1deg);border-color:rgba(255,92,108,0.35);' : ''}">
+              <div>
                 <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">ORIGIN / COMMS</span>
-                <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;color:#e6eef5;">${escapeHtml(origin)}</b>
+                <b style="color:#e6eef5;">${escapeHtml(origin)}</b>
               </div>
-              <div style="min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;">
+              <div>
                 <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">BIOMETRICS</span>
-                <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;color:#e6eef5;">${escapeHtml(bio)}</b>
+                <b style="color:#e6eef5;">${escapeHtml(bio)}</b>
               </div>
               <div style="grid-column:span 2;border-top:1px solid rgba(255,255,255,0.06);padding-top:4px;">
                 <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">SECTOR / LOADOUT</span>
-                <b style="display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.25;font-size:8.5px;color:${cardAccent};">${escapeHtml(loadout)}</b>
+                <b style="color:${cardAccent};">${escapeHtml(loadout)}</b>
               </div>
             </div>
             <!-- Footer -->
@@ -1539,96 +1539,45 @@
     async function downloadCard() {
       const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
-      if (!node || !btn) return;
-      if (typeof window.html2canvas !== 'function') {
-        showToast('PNG 변환 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.');
+      if (!node) return;
+      if (typeof html2canvas === 'undefined') {
+        showToast('PNG 변환 모듈이 아직 로드 중입니다. 잠시 후 다시 눌러주세요.');
         return;
       }
-
-      const originalHTML = btn.innerHTML;
-      let host = null;
-      let objectUrl = null;
       btn.disabled = true;
       btn.textContent = '이미지 생성 중...';
 
+      const prevOverflow = node.style.overflow;
+      node.style.overflow = 'visible';
+
       try {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-
-        const width = Math.round(node.offsetWidth || node.getBoundingClientRect().width);
-        const height = Math.round(node.offsetHeight || node.getBoundingClientRect().height);
-        if (!width || !height) throw new Error('카드 크기를 확인할 수 없습니다.');
-
-        const clone = node.cloneNode(true);
-        clone.style.width = width + 'px';
-        clone.style.height = height + 'px';
-        clone.style.minWidth = width + 'px';
-        clone.style.maxWidth = width + 'px';
-        clone.style.margin = '0';
-        clone.style.position = 'relative';
-        clone.style.left = 'auto';
-        clone.style.top = 'auto';
-        clone.style.transform = 'none';
-        clone.style.animation = 'none';
-        clone.style.transition = 'none';
-        clone.style.overflow = 'hidden';
-        clone.style.boxSizing = 'border-box';
-        clone.querySelectorAll('*').forEach(el => {
-          el.style.animation = 'none';
-          el.style.transition = 'none';
-        });
-
-        host = document.createElement('div');
-        host.setAttribute('aria-hidden', 'true');
-        host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;overflow:hidden;pointer-events:none;z-index:-1;`;
-        host.appendChild(clone);
-        document.body.appendChild(host);
-
-        const imgs = Array.from(clone.querySelectorAll('img'));
-        await Promise.all(imgs.map(async img => {
-          try {
-            if (img.decode) await img.decode();
-          } catch (_) {
-            img.style.visibility = 'hidden';
-          }
-        }));
-
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-        const canvas = await window.html2canvas(clone, {
-          scale: 3,
+        const canvas = await html2canvas(node, {
+          scale: 2,
           backgroundColor: null,
           useCORS: true,
           allowTaint: false,
-          logging: false,
-          width,
-          height,
           scrollX: 0,
-          scrollY: 0,
-          imageTimeout: 15000
+          scrollY: -window.scrollY
         });
-
-        const blob = await new Promise((resolve, reject) => {
-          canvas.toBlob(value => value ? resolve(value) : reject(new Error('PNG 생성 실패')), 'image/png');
-        });
-        objectUrl = URL.createObjectURL(blob);
-
+        const link = document.createElement('a');
         const safeName = (document.getElementById('inCallsign').value || 'ISOC_ID')
           .replace(/[^a-zA-Z0-9_-]/g, '_');
-        const link = document.createElement('a');
         link.download = `ISOC_ID_${safeName}_${currentOrientation.toUpperCase()}_${currentSide.toUpperCase()}.png`;
-        link.href = objectUrl;
-        document.body.appendChild(link);
+        link.href = canvas.toDataURL('image/png');
         link.click();
-        link.remove();
         showToast(`ID 카드 ${currentSide === 'front' ? '앞면' : '뒷면'} PNG 파일이 저장되었습니다.`);
       } catch (err) {
-        console.error('ISOC PNG export failed:', err);
-        showToast('PNG 저장에 실패했습니다. 외부 이미지 또는 브라우저 콘솔 오류를 확인해 주세요.');
+        console.error(err);
+        showToast('외부 이미지 보안(CORS) 제한으로 저장이 차단되었습니다. 직접 사진을 업로드해 주세요.');
       } finally {
-        if (host) host.remove();
-        if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        node.style.overflow = prevOverflow;
         btn.disabled = false;
-        btn.innerHTML = originalHTML;
+        btn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+          현재 면 PNG 저장
+        `;
       }
     }
 
@@ -1665,7 +1614,3 @@
   </script>
 </body>
 </html>
-
-
-
-
