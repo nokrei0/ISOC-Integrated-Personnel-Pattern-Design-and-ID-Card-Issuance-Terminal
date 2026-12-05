@@ -1,3 +1,10 @@
+
+
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -1539,45 +1546,154 @@
     async function downloadCard() {
       const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
-      if (!node) return;
-      if (typeof html2canvas === 'undefined') {
-        showToast('PNG 변환 모듈이 아직 로드 중입니다. 잠시 후 다시 눌러주세요.');
+      if (!node || !btn) return;
+
+      if (typeof window.html2canvas !== 'function') {
+        showToast('PNG 변환 모듈을 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.');
         return;
       }
+
+      const originalButtonHTML = btn.innerHTML;
       btn.disabled = true;
       btn.textContent = '이미지 생성 중...';
 
-      const prevOverflow = node.style.overflow;
-      node.style.overflow = 'visible';
+      let exportHost = null;
+      let objectUrl = null;
 
       try {
-        const canvas = await html2canvas(node, {
-          scale: 2,
+        // 폰트가 로드되기 전에 캡처하면 대체 글꼴의 폭으로 배치되어 글자가 밀릴 수 있습니다.
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        // 현재 화면의 애니메이션·스크롤 위치·부모 overflow 영향을 받지 않도록
+        // 카드 자체를 복제해 고정 크기의 독립 렌더링 영역에서 캡처합니다.
+        const rect = node.getBoundingClientRect();
+        const cardWidth = Math.round(node.offsetWidth || rect.width);
+        const cardHeight = Math.round(node.offsetHeight || rect.height);
+
+        if (!cardWidth || !cardHeight) {
+          throw new Error('카드의 실제 크기를 확인할 수 없습니다.');
+        }
+
+        const clone = node.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.width = cardWidth + 'px';
+        clone.style.height = cardHeight + 'px';
+        clone.style.minWidth = cardWidth + 'px';
+        clone.style.maxWidth = cardWidth + 'px';
+        clone.style.margin = '0';
+        clone.style.position = 'relative';
+        clone.style.left = 'auto';
+        clone.style.top = 'auto';
+        clone.style.transform = 'none';
+        clone.style.animation = 'none';
+        clone.style.transition = 'none';
+        clone.style.overflow = 'hidden';
+        clone.style.boxSizing = 'border-box';
+
+        // 움직이는 스캔/글리치 효과는 정지시켜 캡처 시점마다 카드 위치가 달라지지 않게 합니다.
+        clone.classList.remove('rev-broken-card');
+        clone.querySelectorAll('*').forEach(el => {
+          el.style.animation = 'none';
+          el.style.transition = 'none';
+        });
+
+        exportHost = document.createElement('div');
+        exportHost.setAttribute('aria-hidden', 'true');
+        exportHost.style.cssText = [
+          'position:fixed',
+          'left:-10000px',
+          'top:0',
+          'width:' + cardWidth + 'px',
+          'height:' + cardHeight + 'px',
+          'overflow:hidden',
+          'pointer-events:none',
+          'z-index:-1',
+          'background:transparent'
+        ].join(';');
+        exportHost.appendChild(clone);
+        document.body.appendChild(exportHost);
+
+        // 이미지 디코딩을 기다립니다. 외부 서버가 CORS를 허용하지 않는 경우에만
+        // 해당 초상화를 카드 내 기본 실루엣으로 바꿔 PNG 전체 저장은 계속 진행합니다.
+        const images = Array.from(clone.querySelectorAll('img'));
+        await Promise.all(images.map(async img => {
+          const src = img.getAttribute('src') || '';
+          if (!src) return;
+
+          try {
+            if (img.decode) await img.decode();
+          } catch (_) {
+            // 아래 CORS 검사/대체 처리에서 다룹니다.
+          }
+
+          if (/^https?:\/\//i.test(src)) {
+            try {
+              const response = await fetch(src, { mode: 'cors', credentials: 'omit' });
+              if (!response.ok) throw new Error('Image request failed');
+              const blob = await response.blob();
+              const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              img.src = dataUrl;
+              if (img.decode) await img.decode();
+            } catch (_) {
+              img.style.display = 'none';
+              const fallback = img.parentElement && img.parentElement.querySelector('#fallbackSilhouette');
+              if (fallback) fallback.style.display = 'flex';
+            }
+          }
+        }));
+
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const canvas = await window.html2canvas(clone, {
+          scale: 3,
           backgroundColor: null,
           useCORS: true,
           allowTaint: false,
+          logging: false,
+          width: cardWidth,
+          height: cardHeight,
+          windowWidth: Math.max(document.documentElement.clientWidth, cardWidth),
+          windowHeight: Math.max(document.documentElement.clientHeight, cardHeight),
           scrollX: 0,
-          scrollY: -window.scrollY
+          scrollY: 0,
+          imageTimeout: 15000
         });
-        const link = document.createElement('a');
+
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(result => {
+            if (result) resolve(result);
+            else reject(new Error('PNG 이미지 생성에 실패했습니다.'));
+          }, 'image/png');
+        });
+
+        objectUrl = URL.createObjectURL(blob);
         const safeName = (document.getElementById('inCallsign').value || 'ISOC_ID')
           .replace(/[^a-zA-Z0-9_-]/g, '_');
+        const link = document.createElement('a');
         link.download = `ISOC_ID_${safeName}_${currentOrientation.toUpperCase()}_${currentSide.toUpperCase()}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = objectUrl;
+        document.body.appendChild(link);
         link.click();
-        showToast(`ID 카드 ${currentSide === 'front' ? '앞면' : '뒷면'} PNG 파일이 저장되었습니다.`);
+        link.remove();
+
+        showToast('ID 카드 PNG 파일이 저장되었습니다. 외부 사진이 차단된 경우 기본 실루엣으로 저장됩니다.');
       } catch (err) {
-        console.error(err);
-        showToast('외부 이미지 보안(CORS) 제한으로 저장이 차단되었습니다. 직접 사진을 업로드해 주세요.');
+        console.error('ISOC PNG export failed:', err);
+        showToast('PNG 저장에 실패했습니다. 브라우저 콘솔에서 오류 내용을 확인해 주세요.');
       } finally {
-        node.style.overflow = prevOverflow;
+        if (exportHost) exportHost.remove();
+        if (objectUrl) {
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        }
         btn.disabled = false;
-        btn.innerHTML = `
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
-          </svg>
-          현재 면 PNG 저장
-        `;
+        btn.innerHTML = originalButtonHTML;
       }
     }
 
@@ -1614,3 +1730,7 @@
   </script>
 </body>
 </html>
+
+
+
+
