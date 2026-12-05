@@ -692,7 +692,7 @@
       }
     };
 
-    // 기존 요원 10인 프리셋 데이터
+    // 기존 요원 10인 프리셋 데이터 (MOQ만 RH-, 나머지 전원 RH+)
     const OPERATOR_PRESETS = [
       {
         callsign: 'SALVE',
@@ -712,7 +712,7 @@
         bureau: 'MTSB',
         rank: 'SSgt // BREACHER',
         origin: 'RUSSIA // RU-EN',
-        bio: '204cm · 02/17 · B-',
+        bio: '204cm · 02/17 · B+',
         loadout: 'HEAVY BREACH // PKP PECHENEG',
         status: 'ACTIVE',
         note: 'WALLS EXIST TO BE BROKEN.',
@@ -724,7 +724,7 @@
         bureau: 'MTSB',
         rank: '1stLt // TACTICAL SHIELD',
         origin: 'SWEDEN // SV-EN',
-        bio: '178cm · 12/26 · A-',
+        bio: '178cm · 12/26 · A+',
         loadout: 'FRONTLINE CMD // AK 5C',
         status: 'ACTIVE',
         note: 'NO MISTAKES ON THE FRONTLINE.',
@@ -748,7 +748,7 @@
         bureau: 'SCIB',
         rank: '1stLt // LEAD ANALYST',
         origin: 'SWITZERLAND // DE-EN',
-        bio: '184cm · 01/12 · O-',
+        bio: '184cm · 01/12 · O+',
         loadout: 'SIGINT & CRYPTO // SIG P226',
         status: 'ACTIVE',
         note: 'SURVIVAL PROBABILITY CALCULATED AT 99.4%.',
@@ -784,7 +784,7 @@
         bureau: 'EDB',
         rank: 'SSgt // RECON / SNIPER',
         origin: 'NETHERLANDS // NL-EN',
-        bio: '179cm · 04/13 · A-',
+        bio: '179cm · 04/13 · A+',
         loadout: 'OVERWATCH // HK417 DMR',
         status: 'ACTIVE',
         note: 'WATCH YOUR SIX. I ALREADY AM.',
@@ -796,7 +796,7 @@
         bureau: 'EDB',
         rank: 'EX-EDB // ROGUE TARGET',
         origin: 'W-EUROPE // EN',
-        bio: '176cm · 11/13 · O-',
+        bio: '176cm · 11/13 · O+',
         loadout: 'HOSTILE SECTOR // AK-105',
         status: 'WANTED',
         note: 'HOPE NEVER TURNS TO ASH ON ITS OWN.',
@@ -823,7 +823,6 @@
     let isobLockdownTimer = null;
     let isobCountdownInterval = null;
 
-    // ISOB 보안 감시 타이머 초기화
     function clearIsobTimers() {
       if (isobLockdownTimer) {
         clearTimeout(isobLockdownTimer);
@@ -843,7 +842,6 @@
       showToast('ISOB 감찰국 보안 프로토콜에 의해 기록이 봉인되었습니다.');
     }
 
-    // 말소/수배 기록(REVENANT) 열람 시 8초 카운트다운 후 봉인 오버레이 표시
     function scheduleIsobCheck(isRevoked) {
       clearIsobTimers();
       const overlay = document.getElementById('isobLockdownOverlay');
@@ -869,7 +867,6 @@
       }, 8000);
     }
 
-    // 파손 카드 균열 오버레이 SVG 생성
     function getCrackedOverlaySvg(isPortrait) {
       if (isPortrait) {
         return `
@@ -899,7 +896,6 @@
       `;
     }
 
-    // 카드 내부 삽입용 ISOC 공식 엠블럼 SVG
     function getIsocEmblemSvg(accentColor, sizePx = 28, opacity = 1) {
       return `
         <svg width="${sizePx}" height="${sizePx}" style="opacity:${opacity};flex-shrink:0;" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -923,7 +919,6 @@
       `;
     }
 
-    // 페이지 전환 핸들러
     window.switchPage = function (page) {
       if (page !== 'card') {
         clearIsobTimers();
@@ -961,7 +956,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // 프리셋 버튼 렌더링
     function initPresets() {
       const grid = document.getElementById('presetGrid');
       if (!grid) return;
@@ -1117,7 +1111,6 @@
       return `<svg width="54" height="54" viewBox="0 0 54 54" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
     }
 
-    // ID 카드 앞/뒷면 및 가로/세로 렌더링
     function renderCard() {
       const callsign = document.getElementById('inCallsign').value.trim() || 'UNASSIGNED';
       const serial = document.getElementById('inSerial').value.trim() || 'ISOC-00-0000';
@@ -1408,7 +1401,7 @@
             </div>
 
             <div style="background:rgba(5,9,14,0.88);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 9px;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.1px;color:#8aa0b5;line-height:1.45;z-index:1;">
-              <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;`}</div>
+              <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;&lt;`}</div>
               <div>${isRevoked ? 'ISOB//PURGE//0113<<<<' : `2609148M3012319&lt;${cleanCall}&lt;&lt;04`}</div>
             </div>
           </div>
@@ -1418,7 +1411,6 @@
       scheduleIsobCheck(isRevoked);
     }
 
-    // 5종 제식 엠블럼 컬러 팔레트
     const EMBLEM_PALETTES = {
       ice: {
         bg0: '#122233', bg1: '#09111a', bg2: '#060b11',
@@ -1541,7 +1533,6 @@
       }
     }
 
-    // PNG 다운로드 처리
     async function downloadCard() {
       const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
