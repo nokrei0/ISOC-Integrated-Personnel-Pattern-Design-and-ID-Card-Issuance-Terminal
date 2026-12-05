@@ -1652,19 +1652,27 @@
       return lines;
     }
 
-    function loadPortraitForCanvas(url) {
-      return new Promise((resolve) => {
-        if (!url) return resolve(null);
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = url;
-      });
+    async function imageToDataUrl(url) {
+      if (!url) return '';
+      if (url.startsWith('data:')) return url;
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result || '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return '';
+      }
     }
 
     async function downloadCard() {
+      const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
+      if (!node) return;
       btn.disabled = true;
       btn.textContent = '이미지 생성 중...';
 
@@ -1673,576 +1681,77 @@
           await document.fonts.ready;
         }
 
-        const callsign = document.getElementById('inCallsign').value.trim() || 'UNASSIGNED';
-        const serial = document.getElementById('inSerial').value.trim() || 'ISOC-00-0000';
-        const bureauKey = document.getElementById('inBureau').value;
-        const rank = document.getElementById('inRank').value.trim() || 'OPERATIVE';
-        const origin = document.getElementById('inOrigin').value.trim() || 'CLASSIFIED';
-        const bio = document.getElementById('inBio').value.trim() || 'CLASSIFIED';
-        const loadout = document.getElementById('inLoadout').value.trim() || 'STANDARD ISSUE';
-        const statusKey = document.getElementById('inStatus').value;
-        const note = document.getElementById('inNote').value.trim() || 'NO FLAGS. NO NAMES. ONLY COORDINATES.';
-
-        const zoom = Number(document.getElementById('photoZoom').value) / 100;
-        const posX = Number(document.getElementById('photoPosX').value) / 100;
-        const posY = Number(document.getElementById('photoPosY').value) / 100;
-
-        const theme = BUREAU_THEMES[bureauKey] || BUREAU_THEMES.UNASSIGNED;
-        const st = getStatusBadge(statusKey);
-        const isRevoked = (statusKey === 'WANTED' || callsign.toUpperCase().includes('REVENANT'));
         const isPortrait = currentOrientation === 'portrait';
-
         const W = isPortrait ? 340 : 540;
         const H = isPortrait ? 540 : 340;
         const SCALE = 2;
+
+        // Clone exact DOM node shown on screen so layout/alignment is 100% identical
+        const clone = node.cloneNode(true);
+        clone.style.margin = '0';
+        clone.style.animation = 'none';
+        clone.style.transform = 'none';
+
+        // Convert portrait <img> to inline dataURL so SVG foreignObject renders it cleanly
+        const origImg = clone.querySelector('#cardPortraitImg');
+        if (origImg && currentPhotoUrl) {
+          const dataUrl = await imageToDataUrl(currentPhotoUrl);
+          if (dataUrl) {
+            origImg.setAttribute('src', dataUrl);
+          } else {
+            origImg.style.display = 'none';
+            const fb = clone.querySelector('#fallbackSilhouette');
+            if (fb) fb.style.display = 'flex';
+          }
+        }
+
+        const serializedHtml = new XMLSerializer().serializeToString(clone);
+        const svgMarkup = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="${W * SCALE}" height="${H * SCALE}" viewBox="0 0 ${W} ${H}">
+            <foreignObject width="100%" height="100%">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;margin:0;padding:0;font-family:'Inter','Malgun Gothic','Apple SD Gothic Neo',sans-serif;box-sizing:border-box;">
+                <style>
+                  * { box-sizing: border-box; }
+                  .card-scanlines {
+                    background-image: repeating-linear-gradient(
+                      0deg,
+                      rgba(255, 255, 255, 0.018),
+                      rgba(255, 255, 255, 0.018) 1px,
+                      transparent 1px,
+                      transparent 3px
+                    );
+                  }
+                </style>
+                ${serializedHtml}
+              </div>
+            </foreignObject>
+          </svg>
+        `;
+
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = svgUrl;
+        });
 
         const canvas = document.createElement('canvas');
         canvas.width = W * SCALE;
         canvas.height = H * SCALE;
         const ctx = canvas.getContext('2d');
-        ctx.scale(SCALE, SCALE);
-
-        const cardBorder = isRevoked ? '#ff5c6c' : theme.border;
-        const cardAccent = isRevoked ? '#ff5c6c' : theme.accent;
-        const radius = isPortrait ? 16 : 14;
-
-        // 1. Card Outer Clip & Background Gradient
-        ctx.save();
-        drawRoundedRectPath(ctx, 1, 1, W - 2, H - 2, radius);
-        ctx.clip();
-
-        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        if (isRevoked) {
-          bgGrad.addColorStop(0, '#241015');
-          bgGrad.addColorStop(0.55, '#0d0709');
-          bgGrad.addColorStop(1, '#1a0c10');
-        } else {
-          const colors = theme.bgGrad.match(/#[0-9a-fA-F]{6}/g) || ['#101c2a', '#09111a'];
-          bgGrad.addColorStop(0, colors[0]);
-          bgGrad.addColorStop(1, colors[1] || colors[0]);
-        }
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        // Scanline texture
-        ctx.fillStyle = 'rgba(255,255,255,0.018)';
-        for (let y = 0; y < H; y += 3) {
-          ctx.fillRect(0, y, W, 1);
-        }
-
-        const portraitImg = currentSide === 'front' ? await loadPortraitForCanvas(currentPhotoUrl) : null;
-
-        if (!isPortrait && currentSide === 'front') {
-          // Top Accent Bar (Clipped cleanly inside card radius)
-          ctx.fillStyle = cardAccent;
-          ctx.fillRect(0, 0, W, 4);
-
-          // Header
-          drawIsocCrestCanvas(ctx, 33.5, 29.5, 27, cardAccent, isRevoked ? 0.55 : 1);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '800 11px "JetBrains Mono", monospace';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('ISOC // SPECIAL OPERATIONS', 56, 23);
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '600 9px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'ERR_0x4F // RECORD REVOKED' : theme.name, 56, 36);
-
-          // Status Pill (Perfect vertical & horizontal centering)
-          ctx.font = '800 9.5px "JetBrains Mono", monospace';
-          const pillTextW = ctx.measureText(st.label).width;
-          const pillW = pillTextW + 18;
-          const pillH = 22;
-          const pillX = W - 20 - pillW;
-          const pillY = 18;
-          drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 4);
-          ctx.fillStyle = st.bg;
-          ctx.fill();
-          ctx.lineWidth = 1;
-          ctx.strokeStyle = st.border;
-          ctx.stroke();
-          ctx.fillStyle = st.color;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(st.label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
-          ctx.textAlign = 'left';
-
-          // Header Divider
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(20, 51); ctx.lineTo(W - 20, 51);
-          ctx.stroke();
-
-          // Photo Frame (144 x 192)
-          const px = 20, py = 74, pw = 144, ph = 192;
-          ctx.save();
-          drawRoundedRectPath(ctx, px, py, pw, ph, 8);
-          ctx.clip();
-          ctx.fillStyle = '#070c12';
-          ctx.fillRect(px, py, pw, ph);
-          if (portraitImg) {
-            const imgRatio = portraitImg.width / portraitImg.height;
-            const boxRatio = pw / ph;
-            let dw, dh;
-            if (imgRatio > boxRatio) {
-              dh = ph * zoom;
-              dw = dh * imgRatio;
-            } else {
-              dw = pw * zoom;
-              dh = dw / imgRatio;
-            }
-            const dx = px + (pw - dw) * posX;
-            const dy = py + (ph - dh) * posY;
-            ctx.drawImage(portraitImg, dx, dy, dw, dh);
-          } else {
-            drawIsocCrestCanvas(ctx, px + pw / 2, py + ph / 2 - 10, 46, cardAccent, 0.7);
-            ctx.fillStyle = cardAccent;
-            ctx.font = '600 8.5px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('NO BIOMETRIC IMG', px + pw / 2, py + ph / 2 + 26);
-            ctx.textAlign = 'left';
-          }
-          if (st.stamp) {
-            ctx.fillStyle = 'rgba(10,12,18,0.45)';
-            ctx.fillRect(px, py, pw, ph);
-            ctx.save();
-            ctx.translate(px + pw / 2, py + ph / 2);
-            ctx.rotate(-14 * Math.PI / 180);
-            ctx.font = '800 12px "JetBrains Mono", monospace';
-            const sw = ctx.measureText(st.stamp).width + 14;
-            ctx.fillStyle = 'rgba(12,16,24,0.88)';
-            ctx.fillRect(-sw / 2, -11, sw, 22);
-            ctx.strokeStyle = st.color;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(-sw / 2, -11, sw, 22);
-            ctx.fillStyle = st.color;
-            ctx.textAlign = 'center';
-            ctx.fillText(st.stamp, 0, 1);
-            ctx.restore();
-          }
-          ctx.restore();
-          drawRoundedRectPath(ctx, px, py, pw, ph, 8);
-          ctx.strokeStyle = cardAccent;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          // Right Info Column
-          const rx = 180;
-          ctx.fillStyle = '#8fa5b8';
-          ctx.font = '600 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'TERMINATED CALLSIGN' : 'OPERATIONAL CALLSIGN', rx, 80);
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 22px "Inter", "Malgun Gothic", sans-serif';
-          ctx.fillText(callsign, rx, 101);
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '700 10px "JetBrains Mono", monospace';
-          ctx.fillText(`${serial}${isRevoked ? '[REVOKED]' : ''} · ${rank}`, rx, 121);
-
-          // Biometric Grid Box
-          const gx = rx, gy = 148, gw = W - 20 - rx, gh = 118;
-          drawRoundedRectPath(ctx, gx, gy, gw, gh, 7);
-          ctx.fillStyle = 'rgba(7,12,18,0.62)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          const col2X = gx + gw / 2 + 4;
-          const drawField = (fx, fy, label, val, valColor) => {
-            ctx.fillStyle = '#7c93a8';
-            ctx.font = '600 7.5px "JetBrains Mono", monospace';
-            ctx.fillText(label, fx, fy);
-            ctx.fillStyle = valColor;
-            ctx.font = '700 9.5px "Inter", "Malgun Gothic", sans-serif';
-            ctx.fillText(val, fx, fy + 13);
-          };
-          drawField(gx + 10, gy + 18, 'BUREAU UNIT', theme.kr, '#e6eef5');
-          drawField(col2X, gy + 18, 'ORIGIN / COMMS', origin, '#e6eef5');
-          drawField(gx + 10, gy + 66, 'BIOMETRICS', bio, '#e6eef5');
-          drawField(col2X, gy + 66, 'SECTOR / LOADOUT', loadout, cardAccent);
-
-          // Footer Dashed Line & Note
-          ctx.save();
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-          ctx.beginPath();
-          ctx.moveTo(20, 304); ctx.lineTo(W - 20, 304);
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = '#9cb0c2';
-          ctx.font = '500 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(`"${note}"`, 20, 320);
-
-          // Barcode
-          const bars = [[2,cardAccent],[1,'#fff'],[3,cardAccent],[1,'#fff'],[2,'#fff'],[3,cardAccent],[1,'#fff'],[2,cardAccent]];
-          let bx = W - 20 - 30;
-          bars.forEach(([bw, bc]) => {
-            ctx.fillStyle = bc;
-            ctx.fillRect(bx, 312, bw, 14);
-            bx += bw + 2;
-          });
-
-        } else if (!isPortrait && currentSide === 'back') {
-          const cleanSerial = serial.replace(/[^A-Z0-9]/gi, '').padEnd(16, '0').slice(0, 16);
-          const cleanCall = callsign.replace(/[^A-Z0-9]/gi, '').padEnd(12, '<').slice(0, 12);
-
-          // Magnetic Strip
-          const magGrad = ctx.createLinearGradient(0, 16, W, 16);
-          magGrad.addColorStop(0, '#05080c');
-          magGrad.addColorStop(0.5, '#162230');
-          magGrad.addColorStop(1, '#05080c');
-          ctx.fillStyle = magGrad;
-          ctx.fillRect(0, 16, W, 34);
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.strokeRect(0, 16, W, 34);
-
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#6c849c';
-          ctx.font = '600 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'TRACK_ERR // DEMAGNETIZED' : 'ISOC // ENCRYPTED MAGNETIC TRACK', 18, 33);
-          ctx.fillStyle = cardAccent;
-          ctx.textAlign = 'right';
-          ctx.fillText(isRevoked ? 'KEY_NULLIFIED' : 'AUTH-KEY // 884-09-ZERO', W - 18, 33);
-          ctx.textAlign = 'left';
-
-          // Watermark
-          drawIsocCrestCanvas(ctx, W - 155, 168, 130, cardAccent, 0.13);
-
-          // Left Column Width = 412px (x: 20 ~ 432), Right QR Box = 74px (x: 446 ~ 520)
-          drawRoundedRectPath(ctx, 20, 62, 412, 118, 7);
-          ctx.fillStyle = 'rgba(7,12,18,0.68)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-          ctx.stroke();
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '800 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? '// ISOB REVOCATION NOTICE · 자격 박탈 및 수배 공고' : '// CLASSIFIED DIRECTIVE · 보안 및 작전 수칙', 31, 77);
-
-          ctx.fillStyle = '#bdccd9';
-          ctx.font = '400 9.5px "Inter", "Malgun Gothic", sans-serif';
-          const dirText = isRevoked
-            ? '본 인원의 모든 ISOC 작전 권한 및 보안 인가는 내무보안·감찰국(ISOB) 직권으로 영구 말소되었습니다. 발견 즉시 교신 차단 후 사령부에 좌표를 보고하십시오.'
-            : '본 신분증은 국제특수작전사령부(ISOC) 인가 요원의 고유 식별 패스입니다. 모든 요원은 골전도 실시간 통역기를 상시 착용하며, 작전 중 본명 노출 및 비인가 구역 이탈은 ISOB 내무감찰국 직권 심문 대상이 됩니다.';
-          const lines = wrapTextLines(ctx, dirText, 388);
-          lines.forEach((ln, idx) => ctx.fillText(ln, 31, 96 + idx * 15));
-
-          // 6 Bureaus Matrix
-          const units = ['SRSD','MTSB','ISOB','SCIB','EDB','UDSB'];
-          const cellW = (412 - 20) / 6;
-          units.forEach((u, idx) => {
-            const cx = 20 + idx * (cellW + 4);
-            const active = u === bureauKey && !isRevoked;
-            drawRoundedRectPath(ctx, cx, 193, cellW, 22, 4);
-            ctx.fillStyle = active ? 'rgba(136,192,208,0.2)' : 'rgba(7,12,18,0.55)';
-            ctx.fill();
-            ctx.strokeStyle = active ? cardAccent : 'rgba(255,255,255,0.12)';
-            ctx.stroke();
-            ctx.fillStyle = active ? '#ffffff' : '#7b92a8';
-            ctx.font = `${active ? '800' : '600'} 8.5px "JetBrains Mono", monospace`;
-            ctx.textAlign = 'center';
-            ctx.fillText(u, cx + cellW / 2, 204.5);
-          });
-          ctx.textAlign = 'left';
-
-          // Signature & Motto
-          ctx.fillStyle = '#7c93a8';
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.fillText('COMMANDING AUTHORITY', 20, 234);
-          ctx.fillStyle = '#e6eef5';
-          ctx.font = 'italic 12px Georgia, serif';
-          ctx.fillText(isRevoked ? 'VOID // ISOB SEAL' : 'Aegis // HQ Ops Dir.', 20, 250);
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '600 7.2px "JetBrains Mono", monospace';
-          ctx.textAlign = 'right';
-          ctx.fillText(isRevoked ? 'CLEARANCE STRIPPED' : theme.motto, 432, 250);
-          ctx.textAlign = 'left';
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-          ctx.beginPath();
-          ctx.moveTo(20, 263); ctx.lineTo(432, 263);
-          ctx.stroke();
-
-          // QR Box
-          drawRoundedRectPath(ctx, 446, 122, 74, 88, 8);
-          ctx.fillStyle = 'rgba(7,12,18,0.75)';
-          ctx.fill();
-          ctx.strokeStyle = cardBorder;
-          ctx.stroke();
-          drawQrCanvas(ctx, 456, 132, 54, cardAccent);
-          ctx.fillStyle = '#9cb0c2';
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(isRevoked ? 'ERR-404' : 'SCAN-ID', 483, 198);
-          ctx.textAlign = 'left';
-
-          // MRZ Bottom Zone
-          ctx.fillStyle = 'rgba(5,9,14,0.88)';
-          ctx.fillRect(0, 286, W, 54);
-          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-          ctx.beginPath();
-          ctx.moveTo(0, 286); ctx.lineTo(W, 286);
-          ctx.stroke();
-          ctx.fillStyle = '#8aa0b5';
-          ctx.font = '600 9px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'REVOKED<<XXXXXXXXXXXXXXXXXXXX' : `IDISO<${cleanSerial}<<<<<<<<<<<<`, 18, 304);
-          ctx.fillText(isRevoked ? 'ISOB//PURGE//TARGET//0113<<<<' : `2609148M3012319<${cleanCall}<<<<<04`, 18, 320);
-
-        } else if (isPortrait && currentSide === 'front') {
-          // Lanyard Slot
-          drawRoundedRectPath(ctx, (W - 54) / 2, 18, 54, 8, 4);
-          ctx.fillStyle = '#05090e';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-          ctx.stroke();
-
-          // Header
-          drawIsocCrestCanvas(ctx, 31, 49, 26, cardAccent, isRevoked ? 0.55 : 1);
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 11.5px "JetBrains Mono", monospace';
-          ctx.fillText('ISOC', 52, 43);
-          ctx.fillStyle = cardAccent;
-          ctx.font = '600 8px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'MALFUNCTION // VOID' : theme.kr, 52, 56);
-
-          ctx.font = '800 8.5px "JetBrains Mono", monospace';
-          const pillW = ctx.measureText(st.label).width + 14;
-          const pillH = 20;
-          const pillX = W - 18 - pillW;
-          const pillY = 39;
-          drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 4);
-          ctx.fillStyle = st.bg;
-          ctx.fill();
-          ctx.strokeStyle = st.border;
-          ctx.stroke();
-          ctx.fillStyle = st.color;
-          ctx.textAlign = 'center';
-          ctx.fillText(st.label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
-          ctx.textAlign = 'left';
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.beginPath();
-          ctx.moveTo(18, 70); ctx.lineTo(W - 18, 70);
-          ctx.stroke();
-
-          // Portrait Box (158 x 188)
-          const px = (W - 158) / 2, py = 84, pw = 158, ph = 188;
-          ctx.save();
-          drawRoundedRectPath(ctx, px, py, pw, ph, 10);
-          ctx.clip();
-          ctx.fillStyle = '#070c12';
-          ctx.fillRect(px, py, pw, ph);
-          if (portraitImg) {
-            const imgRatio = portraitImg.width / portraitImg.height;
-            const boxRatio = pw / ph;
-            let dw, dh;
-            if (imgRatio > boxRatio) {
-              dh = ph * zoom;
-              dw = dh * imgRatio;
-            } else {
-              dw = pw * zoom;
-              dh = dw / imgRatio;
-            }
-            ctx.drawImage(portraitImg, px + (pw - dw) * posX, py + (ph - dh) * posY, dw, dh);
-          } else {
-            drawIsocCrestCanvas(ctx, px + pw / 2, py + ph / 2 - 10, 56, cardAccent, 0.65);
-            ctx.fillStyle = cardAccent;
-            ctx.font = '600 8.5px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('NO BIOMETRIC IMG', px + pw / 2, py + ph / 2 + 30);
-            ctx.textAlign = 'left';
-          }
-          ctx.restore();
-          drawRoundedRectPath(ctx, px, py, pw, ph, 10);
-          ctx.strokeStyle = cardAccent;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          // Callsign & Serial
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 22px "Inter", "Malgun Gothic", sans-serif';
-          ctx.fillText(callsign, W / 2, 296);
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '700 10px "JetBrains Mono", monospace';
-          ctx.fillText(`${serial}${isRevoked ? '[REVOKED]' : ''}`, W / 2, 316);
-
-          ctx.fillStyle = '#9fb2c4';
-          ctx.font = '600 9px "JetBrains Mono", monospace';
-          ctx.fillText(rank, W / 2, 331);
-          ctx.textAlign = 'left';
-
-          // Bio Grid
-          const gx = 18, gy = 348, gw = W - 36, gh = 118;
-          drawRoundedRectPath(ctx, gx, gy, gw, gh, 8);
-          ctx.fillStyle = 'rgba(7,12,18,0.65)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          ctx.fillStyle = '#7c93a8';
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.fillText('ORIGIN / COMMS', gx + 10, gy + 18);
-          ctx.fillText('BIOMETRICS', gx + gw / 2 + 4, gy + 18);
-          ctx.fillStyle = '#e6eef5';
-          ctx.font = '700 9.5px "Inter", "Malgun Gothic", sans-serif';
-          ctx.fillText(origin, gx + 10, gy + 32);
-          ctx.fillText(bio, gx + gw / 2 + 4, gy + 32);
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-          ctx.beginPath();
-          ctx.moveTo(gx + 10, gy + 56); ctx.lineTo(gx + gw - 10, gy + 56);
-          ctx.stroke();
-
-          ctx.fillStyle = '#7c93a8';
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.fillText('SECTOR / LOADOUT', gx + 10, gy + 74);
-          ctx.fillStyle = cardAccent;
-          ctx.font = '700 9.5px "Inter", "Malgun Gothic", sans-serif';
-          ctx.fillText(loadout, gx + 10, gy + 89);
-
-          // Footer
-          ctx.save();
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-          ctx.beginPath();
-          ctx.moveTo(18, 492); ctx.lineTo(W - 18, 492);
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = '#9cb0c2';
-          ctx.font = '500 8px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(`"${note}"`, W / 2, 510);
-          ctx.textAlign = 'left';
-
-        } else {
-          // Portrait Back
-          const cleanSerial = serial.replace(/[^A-Z0-9]/gi, '').padEnd(16, '0').slice(0, 16);
-          const cleanCall = callsign.replace(/[^A-Z0-9]/gi, '').padEnd(12, '<').slice(0, 12);
-
-          drawIsocCrestCanvas(ctx, W / 2, H * 0.52, 185, cardAccent, 0.12);
-
-          drawRoundedRectPath(ctx, (W - 54) / 2, 18, 54, 8, 4);
-          ctx.fillStyle = '#05090e';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-          ctx.stroke();
-
-          drawRoundedRectPath(ctx, 18, 36, W - 36, 26, 6);
-          ctx.fillStyle = '#05090f';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.stroke();
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#7c93a8';
-          ctx.font = '600 8.5px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'PURGED // BACK' : 'SECURITY PASS // BACK', 28, 49);
-          ctx.fillStyle = cardAccent;
-          ctx.font = '800 8.5px "JetBrains Mono", monospace';
-          ctx.textAlign = 'right';
-          ctx.fillText(serial, W - 28, 49);
-          ctx.textAlign = 'left';
-
-          // Directive Box
-          drawRoundedRectPath(ctx, 18, 76, W - 36, 138, 8);
-          ctx.fillStyle = 'rgba(7,12,18,0.72)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-          ctx.stroke();
-
-          ctx.fillStyle = cardAccent;
-          ctx.font = '800 9px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? '// ISOB REVOCATION NOTICE' : '// ISOC CLASSIFIED DIRECTIVE', 29, 92);
-
-          ctx.fillStyle = '#c2d0de';
-          ctx.font = '400 10px "Inter", "Malgun Gothic", sans-serif';
-          const pText = isRevoked
-            ? '본 인원의 모든 ISOC 작전 권한 및 보안 인가는 내무보안·감찰국(ISOB) 직권으로 영구 말소되었습니다. 비인가 열람 기록은 즉시 감찰관 Moq에게 보고됩니다.'
-            : '1. 본 패스는 국제특수작전사령부(ISOC) 인가 요원 전용이며 타인 대여 및 복제를 엄격히 금합니다. 2. 모든 작전 인원은 골전도 실시간 통역기를 상시 착용하며, 비인가 기록 열람 및 무단 이탈 시 ISOB 감찰국에 즉시 회부됩니다.';
-          wrapTextLines(ctx, pText, W - 58).forEach((ln, idx) => ctx.fillText(ln, 29, 112 + idx * 16));
-
-          // Matrix
-          ctx.fillStyle = '#8aa0b5';
-          ctx.font = '600 8px "JetBrains Mono", monospace';
-          ctx.fillText('BUREAU CLEARANCE MATRIX', 18, 232);
-          const units = ['SRSD','MTSB','ISOB','SCIB','EDB','UDSB'];
-          const cw = (W - 36 - 10) / 3;
-          units.forEach((u, idx) => {
-            const col = idx % 3;
-            const row = Math.floor(idx / 3);
-            const ux = 18 + col * (cw + 5);
-            const uy = 244 + row * 29;
-            const active = u === bureauKey && !isRevoked;
-            drawRoundedRectPath(ctx, ux, uy, cw, 24, 5);
-            ctx.fillStyle = active ? 'rgba(136,192,208,0.22)' : 'rgba(7,12,18,0.6)';
-            ctx.fill();
-            ctx.strokeStyle = active ? cardAccent : 'rgba(255,255,255,0.12)';
-            ctx.stroke();
-            ctx.fillStyle = active ? '#ffffff' : '#7b92a8';
-            ctx.font = `${active ? '800' : '600'} 9px "JetBrains Mono", monospace`;
-            ctx.textAlign = 'center';
-            ctx.fillText(u, ux + cw / 2, uy + 12.5);
-          });
-          ctx.textAlign = 'left';
-
-          // Signature & QR
-          drawRoundedRectPath(ctx, 18, 318, W - 36, 86, 8);
-          ctx.fillStyle = 'rgba(7,12,18,0.72)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-          ctx.stroke();
-
-          ctx.fillStyle = '#7c93a8';
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.fillText('ISSUING COMMANDER', 29, 336);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'italic 12.5px Georgia, serif';
-          ctx.fillText(isRevoked ? 'VOID // ISOB' : 'Aegis // HQ Ops Dir.', 29, 355);
-          ctx.fillStyle = cardAccent;
-          ctx.font = '600 7.5px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'STRIPPED & WANTED' : 'VERIFIED BIOMETRIC KEY', 29, 376);
-
-          drawRoundedRectPath(ctx, W - 92, 330, 62, 62, 6);
-          ctx.fillStyle = '#060b11';
-          ctx.fill();
-          ctx.strokeStyle = cardBorder;
-          ctx.stroke();
-          drawQrCanvas(ctx, W - 88, 334, 54, cardAccent);
-
-          // MRZ
-          drawRoundedRectPath(ctx, 18, 422, W - 36, 46, 6);
-          ctx.fillStyle = 'rgba(5,9,14,0.88)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-          ctx.stroke();
-          ctx.fillStyle = '#8aa0b5';
-          ctx.font = '600 8px "JetBrains Mono", monospace';
-          ctx.fillText(isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO<${cleanSerial}<<<<<`, 27, 438);
-          ctx.fillText(isRevoked ? 'ISOB//PURGE//0113<<<<' : `2609148M3012319<${cleanCall}<<04`, 27, 454);
-        }
-
-        // Outer Card Border Stroke
-        ctx.restore();
-        drawRoundedRectPath(ctx, 1, 1, W - 2, H - 2, radius);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = cardBorder;
-        ctx.stroke();
+        ctx.drawImage(img, 0, 0, W * SCALE, H * SCALE);
+        URL.revokeObjectURL(svgUrl);
 
         const link = document.createElement('a');
-        const safeName = (callsign || 'ISOC_ID').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const safeName = (document.getElementById('inCallsign').value || 'ISOC_ID')
+          .replace(/[^a-zA-Z0-9_-]/g, '_');
         link.download = `ISOC_ID_${safeName}_${currentOrientation.toUpperCase()}_${currentSide.toUpperCase()}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        showToast(`ID 카드 ${currentSide === 'front' ? '앞면' : '뒷면'} 고해상도 PNG 저장이 완료되었습니다.`);
+        showToast(`ID 카드 ${currentSide === 'front' ? '앞면' : '뒷면'} PNG 저장이 완료되었습니다.`);
       } catch (err) {
         console.error(err);
         showToast('PNG 이미지 생성 중 오류가 발생했습니다.');
