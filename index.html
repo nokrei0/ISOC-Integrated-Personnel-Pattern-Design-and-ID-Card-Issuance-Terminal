@@ -1212,7 +1212,7 @@
 
             <!-- Footer -->
             <div style="border-top:1px dashed rgba(255,255,255,0.16);padding-top:7px;padding-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;line-height:1.45;color:#9cb0c2;white-space:nowrap;overflow:visible;max-width:365px;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;line-height:1.5;color:#9cb0c2;white-space:nowrap;overflow:visible;max-width:365px;">
                 "${escapeHtml(note)}"
               </div>
               <div style="display:flex;align-items:center;gap:2px;height:14px;opacity:0.8;">
@@ -1233,7 +1233,7 @@
           ? '⚠ CORRUPTED RECORD // REVOKED DOSSIER BACK'
           : 'FORMAT : CR-80 LANDSCAPE (540 × 340 PX) // BACK SIDE';
         stage.innerHTML = `
-          <div id="exportCardNode" class="${brokenClass}" style="width:540px;height:340px;border-radius:14px;background:${cardBg};border:1.5px solid ${cardBorder};box-shadow:0 24px 50px rgba(0,0,0,0.78);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;color:#e4ecf4;box-sizing:border-box;">
+          <div id="exportCardNode" class="${brokenClass}" style="width:540px;height:340px;border-radius:14px;background:${cardBg};border:1.5px solid ${cardBorder};box-shadow:0 24px 50px rgba(0,0,0,0.78);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;color:#e4ecf4;box-sizing:border-box;word-break:keep-all;">
             ${crackLayer}
             ${isobBanner}
             <div style="margin-top:16px;height:34px;background:linear-gradient(90deg, #05080c 0%, #162230 50%, #05080c 100%);border-block:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:space-between;padding:0 18px;">
@@ -1246,12 +1246,12 @@
                 ${getIsocEmblemSvg(cardAccent, 130, 0.13)}
               </div>
 
-              <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;height:100%;z-index:1;">
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:6px;z-index:1;">
                 <div style="background:rgba(7,12,18,0.68);border:1px solid rgba(255,255,255,0.09);border-radius:7px;padding:9px 11px;">
-                  <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;color:${cardAccent};font-weight:800;margin-bottom:4px;">
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;line-height:1.4;color:${cardAccent};font-weight:800;margin-bottom:4px;">
                     ${isRevoked ? '// ISOB REVOCATION NOTICE · 자격 박탈 및 수배 공고' : '// CLASSIFIED DIRECTIVE · 보안 및 작전 수칙'}
                   </div>
-                  <p style="font-size:9.5px;line-height:1.55;color:#bdccd9;margin:0;">
+                  <p style="font-size:9.5px;line-height:1.62;color:#bdccd9;margin:0;word-break:keep-all;">
                     ${isRevoked
                       ? '본 인원의 모든 ISOC 작전 권한 및 보안 인가는 내무보안·감찰국(ISOB) 직권으로 영구 말소되었습니다. 발견 즉시 교신 차단 후 사령부에 좌표를 보고하십시오.'
                       : '본 신분증은 국제특수작전사령부(ISOC) 인가 요원의 고유 식별 패스입니다. 모든 요원은 골전도 실시간 통역기를 상시 착용하며, 작전 중 본명 노출 및 비인가 구역 이탈은 ISOB 내무감찰국 직권 심문 대상이 됩니다.'}
@@ -1261,28 +1261,28 @@
                 <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font-family:'JetBrains Mono',monospace;font-size:8.5px;text-align:center;">
                   ${['SRSD','MTSB','ISOB','SCIB','EDB','UDSB'].map(b => {
                     const active = b === bureauKey && !isRevoked;
-                    return `<div style="padding:4px 2px;border-radius:4px;border:1px solid ${active ? cardAccent : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(136,192,208,0.2)' : 'rgba(7,12,18,0.55)'};color:${active ? '#ffffff' : '#7b92a8'};font-weight:${active ? '800' : '600'};${isRevoked ? 'text-decoration:line-through;' : ''}">${b}</div>`;
+                    return `<div style="padding:4px 2px;line-height:1.35;border-radius:4px;border:1px solid ${active ? cardAccent : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(136,192,208,0.2)' : 'rgba(7,12,18,0.55)'};color:${active ? '#ffffff' : '#7b92a8'};font-weight:${active ? '800' : '600'};${isRevoked ? 'text-decoration:line-through;' : ''}">${b}</div>`;
                   }).join('')}
                 </div>
 
-                <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid rgba(255,255,255,0.18);padding-bottom:4px;">
-                  <div>
-                    <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">COMMANDING AUTHORITY</span>
-                    <span style="font-family:Georgia,serif;font-style:italic;font-size:13px;color:#e6eef5;">${isRevoked ? 'VOID // ISOB SEAL' : 'Aegis // HQ Ops Dir.'}</span>
+                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:1px solid rgba(255,255,255,0.18);padding-bottom:5px;">
+                  <div style="flex-shrink:0;">
+                    <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;line-height:1.35;color:#7c93a8;">COMMANDING AUTHORITY</span>
+                    <span style="display:block;font-family:Georgia,serif;font-style:italic;font-size:12.5px;line-height:1.35;color:#e6eef5;margin-top:1px;">${isRevoked ? 'VOID // ISOB SEAL' : 'Aegis // HQ Ops Dir.'}</span>
                   </div>
-                  <div style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:8px;color:${cardAccent};">
+                  <div style="flex:1;min-width:0;text-align:right;font-family:'JetBrains Mono',monospace;font-size:7.8px;line-height:1.45;color:${cardAccent};word-break:keep-all;">
                     ${isRevoked ? 'CLEARANCE STRIPPED' : theme.motto}
                   </div>
                 </div>
               </div>
 
-              <div style="width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,12,18,0.75);border:1px solid ${cardBorder};border-radius:8px;padding:8px;z-index:1;">
+              <div style="width:74px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,12,18,0.75);border:1px solid ${cardBorder};border-radius:8px;padding:8px;z-index:1;">
                 ${buildQrGridSvg(cardAccent)}
-                <span style="font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#9cb0c2;margin-top:5px;">${isRevoked ? 'ERR-404' : 'SCAN-ID'}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:7.5px;line-height:1.35;color:#9cb0c2;margin-top:5px;">${isRevoked ? 'ERR-404' : 'SCAN-ID'}</span>
               </div>
             </div>
 
-            <div style="background:rgba(5,9,14,0.88);border-top:1px solid rgba(255,255,255,0.1);padding:7px 18px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;color:#8aa0b5;line-height:1.45;">
+            <div style="background:rgba(5,9,14,0.88);border-top:1px solid rgba(255,255,255,0.1);padding:7px 18px;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;color:#8aa0b5;line-height:1.5;">
               <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;`}</div>
               <div>${isRevoked ? 'ISOB//PURGE//TARGET//0113<<<<' : `2609148M3012319&lt;${cleanCall}&lt;&lt;&lt;&lt;&lt;04`}</div>
             </div>
@@ -1342,9 +1342,9 @@
                 <b style="color:${cardAccent};">${escapeHtml(loadout)}</b>
               </div>
             </div>
-
+            <!-- Footer -->
             <div style="text-align:center;border-top:1px dashed rgba(255,255,255,0.15);padding-top:7px;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;line-height:1.4;color:#9cb0c2;white-space:nowrap;overflow:visible;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;line-height:1.5;color:#9cb0c2;white-space:nowrap;overflow:visible;">
                 "${escapeHtml(note)}"
               </div>
             </div>
@@ -1355,7 +1355,7 @@
           ? '⚠ CORRUPTED RECORD // REVOKED DOSSIER BACK'
           : 'FORMAT : TACTICAL BADGE PORTRAIT (340 × 540 PX) // BACK SIDE';
         stage.innerHTML = `
-          <div id="exportCardNode" class="${brokenClass}" style="width:340px;height:540px;border-radius:16px;background:${cardBg};border:1.5px solid ${cardBorder};box-shadow:0 24px 50px rgba(0,0,0,0.78);padding:18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;color:#e4ecf4;box-sizing:border-box;">
+          <div id="exportCardNode" class="${brokenClass}" style="width:340px;height:540px;border-radius:16px;background:${cardBg};border:1.5px solid ${cardBorder};box-shadow:0 24px 50px rgba(0,0,0,0.78);padding:18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;color:#e4ecf4;box-sizing:border-box;word-break:keep-all;">
             ${crackLayer}
             ${isobBanner}
             <div style="position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);pointer-events:none;">
@@ -1364,17 +1364,17 @@
 
             <div style="z-index:1;">
               <div style="width:54px;height:8px;border-radius:999px;background:#05090e;border:1px solid rgba(255,255,255,0.2);margin:0 auto 10px;"></div>
-              <div style="background:#05090f;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:8.5px;">
+              <div style="background:#05090f;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:8.5px;line-height:1.35;">
                 <span style="color:#7c93a8;">${isRevoked ? 'PURGED // BACK' : 'SECURITY PASS // BACK'}</span>
                 <span style="color:${cardAccent};font-weight:800;">${escapeHtml(serial)}</span>
               </div>
             </div>
 
             <div style="background:rgba(7,12,18,0.72);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:11px;z-index:1;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:${cardAccent};font-weight:800;margin-bottom:5px;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:9px;line-height:1.4;color:${cardAccent};font-weight:800;margin-bottom:5px;">
                 ${isRevoked ? '// ISOB REVOCATION NOTICE' : '// ISOC CLASSIFIED DIRECTIVE'}
               </div>
-              <p style="font-size:10px;line-height:1.6;color:#c2d0de;margin:0;">
+              <p style="font-size:10px;line-height:1.65;color:#c2d0de;margin:0;word-break:keep-all;">
                 ${isRevoked
                   ? '본 인원의 모든 ISOC 작전 권한 및 보안 인가는 내무보안·감찰국(ISOB) 직권으로 영구 말소되었습니다. 비인가 열람 기록은 즉시 감찰관 Moq에게 보고됩니다.'
                   : '1. 본 패스는 국제특수작전사령부(ISOC) 인가 요원 전용이며 타인 대여 및 복제를 엄격히 금합니다.<br/>2. 모든 작전 인원은 골전도 실시간 통역기를 상시 착용하며, 비인가 기록 열람 및 무단 이탈 시 ISOB 감찰국에 즉시 회부됩니다.'}
@@ -1382,27 +1382,27 @@
             </div>
 
             <div style="z-index:1;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;color:#8aa0b5;margin-bottom:5px;">BUREAU CLEARANCE MATRIX</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;line-height:1.4;color:#8aa0b5;margin-bottom:5px;">BUREAU CLEARANCE MATRIX</div>
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font-family:'JetBrains Mono',monospace;font-size:9px;text-align:center;">
                 ${['SRSD','MTSB','ISOB','SCIB','EDB','UDSB'].map(b => {
                   const active = b === bureauKey && !isRevoked;
-                  return `<div style="padding:5px 3px;border-radius:5px;border:1px solid ${active ? cardAccent : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(136,192,208,0.22)' : 'rgba(7,12,18,0.6)'};color:${active ? '#ffffff' : '#7b92a8'};font-weight:${active ? '800' : '600'};${isRevoked ? 'text-decoration:line-through;' : ''}">${b}</div>`;
+                  return `<div style="padding:5px 3px;line-height:1.35;border-radius:5px;border:1px solid ${active ? cardAccent : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(136,192,208,0.22)' : 'rgba(7,12,18,0.6)'};color:${active ? '#ffffff' : '#7b92a8'};font-weight:${active ? '800' : '600'};${isRevoked ? 'text-decoration:line-through;' : ''}">${b}</div>`;
                 }).join('')}
               </div>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(7,12,18,0.72);border:1px solid rgba(255,255,255,0.09);border-radius:8px;padding:9px 11px;z-index:1;">
-              <div>
-                <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:#7c93a8;">ISSUING COMMANDER</span>
-                <span style="font-family:Georgia,serif;font-style:italic;font-size:13px;color:#ffffff;">${isRevoked ? 'VOID // ISOB' : 'Aegis // HQ Ops Dir.'}</span>
-                <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;color:${cardAccent};margin-top:3px;">${isRevoked ? 'STRIPPED & WANTED' : 'VERIFIED BIOMETRIC KEY'}</span>
+              <div style="min-width:0;flex:1;">
+                <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;line-height:1.35;color:#7c93a8;">ISSUING COMMANDER</span>
+                <span style="display:block;font-family:Georgia,serif;font-style:italic;font-size:12.5px;line-height:1.35;color:#ffffff;margin-top:1px;">${isRevoked ? 'VOID // ISOB' : 'Aegis // HQ Ops Dir.'}</span>
+                <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:7.5px;line-height:1.35;color:${cardAccent};margin-top:3px;">${isRevoked ? 'STRIPPED & WANTED' : 'VERIFIED BIOMETRIC KEY'}</span>
               </div>
-              <div style="padding:4px;background:#060b11;border:1px solid ${cardBorder};border-radius:6px;">
+              <div style="flex-shrink:0;padding:4px;background:#060b11;border:1px solid ${cardBorder};border-radius:6px;">
                 ${buildQrGridSvg(cardAccent)}
               </div>
             </div>
 
-            <div style="background:rgba(5,9,14,0.88);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 9px;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.1px;color:#8aa0b5;line-height:1.45;z-index:1;">
+            <div style="background:rgba(5,9,14,0.88);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 9px;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.1px;color:#8aa0b5;line-height:1.5;z-index:1;">
               <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;`}</div>
               <div>${isRevoked ? 'ISOB//PURGE//0113<<<<' : `2609148M3012319&lt;${cleanCall}&lt;&lt;04`}</div>
             </div>
