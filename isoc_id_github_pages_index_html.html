@@ -632,6 +632,7 @@
   </main>
 
   <script>
+    // 부서별 컬러 테마 및 모토 정의
     const BUREAU_THEMES = {
       UNASSIGNED: {
         name: 'UNASSIGNED // CADET',
@@ -691,6 +692,7 @@
       }
     };
 
+    // 기존 요원 10인 프리셋 데이터
     const OPERATOR_PRESETS = [
       {
         callsign: 'SALVE',
@@ -821,6 +823,7 @@
     let isobLockdownTimer = null;
     let isobCountdownInterval = null;
 
+    // ISOB 보안 감시 타이머 초기화
     function clearIsobTimers() {
       if (isobLockdownTimer) {
         clearTimeout(isobLockdownTimer);
@@ -840,6 +843,7 @@
       showToast('ISOB 감찰국 보안 프로토콜에 의해 기록이 봉인되었습니다.');
     }
 
+    // 말소/수배 기록(REVENANT) 열람 시 8초 카운트다운 후 봉인 오버레이 표시
     function scheduleIsobCheck(isRevoked) {
       clearIsobTimers();
       const overlay = document.getElementById('isobLockdownOverlay');
@@ -865,6 +869,7 @@
       }, 8000);
     }
 
+    // 파손 카드 균열 오버레이 SVG 생성
     function getCrackedOverlaySvg(isPortrait) {
       if (isPortrait) {
         return `
@@ -894,6 +899,7 @@
       `;
     }
 
+    // 카드 내부 삽입용 ISOC 공식 엠블럼 SVG
     function getIsocEmblemSvg(accentColor, sizePx = 28, opacity = 1) {
       return `
         <svg width="${sizePx}" height="${sizePx}" style="opacity:${opacity};flex-shrink:0;" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -917,6 +923,7 @@
       `;
     }
 
+    // 페이지 전환 핸들러
     window.switchPage = function (page) {
       if (page !== 'card') {
         clearIsobTimers();
@@ -954,6 +961,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    // 프리셋 버튼 렌더링
     function initPresets() {
       const grid = document.getElementById('presetGrid');
       if (!grid) return;
@@ -1109,6 +1117,7 @@
       return `<svg width="54" height="54" viewBox="0 0 54 54" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
     }
 
+    // ID 카드 앞/뒷면 및 가로/세로 렌더링
     function renderCard() {
       const callsign = document.getElementById('inCallsign').value.trim() || 'UNASSIGNED';
       const serial = document.getElementById('inSerial').value.trim() || 'ISOC-00-0000';
@@ -1409,6 +1418,7 @@
       scheduleIsobCheck(isRevoked);
     }
 
+    // 5종 제식 엠블럼 컬러 팔레트
     const EMBLEM_PALETTES = {
       ice: {
         bg0: '#122233', bg1: '#09111a', bg2: '#060b11',
@@ -1531,6 +1541,7 @@
       }
     }
 
+    // PNG 다운로드 처리
     async function downloadCard() {
       const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
