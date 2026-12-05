@@ -1181,7 +1181,7 @@
               <div style="flex:1;min-width:0;height:192px;display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
                   <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#8fa5b8;letter-spacing:1.5px;">${isRevoked ? 'TERMINATED CALLSIGN' : 'OPERATIONAL CALLSIGN'}</div>
-                  <div style="font-size:23px;font-weight:900;letter-spacing:0.8px;color:#ffffff;line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${isRevoked ? 'transform:skewX(-6deg);text-shadow:2px 0 #ff4d5a, -2px 0 #38bdf8;' : ''}">
+                  <div style="font-size:22px;font-weight:900;letter-spacing:0.8px;color:#ffffff;line-height:1.35;padding-block:2px;margin-top:1px;white-space:nowrap;overflow:visible;${isRevoked ? 'transform:skewX(-6deg);text-shadow:2px 0 #ff4d5a, -2px 0 #38bdf8;' : ''}">
                     ${escapeHtml(callsign)}
                   </div>
                   <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:${cardAccent};font-weight:700;margin-top:2px;">
@@ -1210,8 +1210,9 @@
               </div>
             </div>
 
-            <div style="border-top:1px dashed rgba(255,255,255,0.16);padding-top:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;color:#9cb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:355px;">
+            <!-- Footer -->
+            <div style="border-top:1px dashed rgba(255,255,255,0.16);padding-top:7px;padding-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:8.5px;line-height:1.45;color:#9cb0c2;white-space:nowrap;overflow:visible;max-width:365px;">
                 "${escapeHtml(note)}"
               </div>
               <div style="display:flex;align-items:center;gap:2px;height:14px;opacity:0.8;">
@@ -1314,8 +1315,9 @@
               ${buildPhotoHTML(theme, st, zoom, posX, posY, true)}
             </div>
 
+            <!-- Callsign & Serial -->
             <div style="text-align:center;">
-              <div style="font-size:23px;font-weight:900;letter-spacing:0.8px;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${isRevoked ? 'transform:skewX(-6deg);text-shadow:2px 0 #ff4d5a, -2px 0 #38bdf8;' : ''}">
+              <div style="font-size:22px;font-weight:900;letter-spacing:0.8px;color:#ffffff;line-height:1.35;padding-block:2px;white-space:nowrap;overflow:visible;${isRevoked ? 'transform:skewX(-6deg);text-shadow:2px 0 #ff4d5a, -2px 0 #38bdf8;' : ''}">
                 ${escapeHtml(callsign)}
               </div>
               <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:${cardAccent};font-weight:700;margin-top:3px;">
@@ -1342,7 +1344,7 @@
             </div>
 
             <div style="text-align:center;border-top:1px dashed rgba(255,255,255,0.15);padding-top:7px;">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;color:#9cb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:8px;line-height:1.4;color:#9cb0c2;white-space:nowrap;overflow:visible;">
                 "${escapeHtml(note)}"
               </div>
             </div>
@@ -1401,7 +1403,7 @@
             </div>
 
             <div style="background:rgba(5,9,14,0.88);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 9px;font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.1px;color:#8aa0b5;line-height:1.45;z-index:1;">
-              <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;&lt;`}</div>
+              <div>${isRevoked ? 'REVOKED<<XXXXXXXXXXXX' : `IDISO&lt;${cleanSerial}&lt;&lt;&lt;&lt;&lt;`}</div>
               <div>${isRevoked ? 'ISOB//PURGE//0113<<<<' : `2609148M3012319&lt;${cleanCall}&lt;&lt;04`}</div>
             </div>
           </div>
@@ -1533,6 +1535,7 @@
       }
     }
 
+    // Export ID Card as High-Res PNG
     async function downloadCard() {
       const node = document.getElementById('exportCardNode');
       const btn = document.getElementById('btnDownload');
@@ -1544,12 +1547,17 @@
       btn.disabled = true;
       btn.textContent = '이미지 생성 중...';
 
+      const prevOverflow = node.style.overflow;
+      node.style.overflow = 'visible';
+
       try {
         const canvas = await html2canvas(node, {
           scale: 2,
           backgroundColor: null,
           useCORS: true,
-          allowTaint: false
+          allowTaint: false,
+          scrollX: 0,
+          scrollY: -window.scrollY
         });
         const link = document.createElement('a');
         const safeName = (document.getElementById('inCallsign').value || 'ISOC_ID')
@@ -1562,6 +1570,7 @@
         console.error(err);
         showToast('외부 이미지 보안(CORS) 제한으로 저장이 차단되었습니다. 직접 사진을 업로드해 주세요.');
       } finally {
+        node.style.overflow = prevOverflow;
         btn.disabled = false;
         btn.innerHTML = `
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
