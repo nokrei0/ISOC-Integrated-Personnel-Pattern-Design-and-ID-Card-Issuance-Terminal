@@ -665,20 +665,20 @@
           class="px-4 py-2 rounded-lg bg-[#1d4ed8] hover:bg-[#2563eb] text-white text-xs font-extrabold tracking-wide shadow-lg flex items-center gap-2 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
-          </svg>
-          현재 면 PNG 저장
-        </button>
-      </div>
-
-      <div class="w-full min-h-[450px] bg-[#090f17] border border-[#1f2f40] rounded-2xl p-4 sm:p-8 flex flex-col items-center justify-center relative overflow-x-auto">
-        <div class="absolute top-3 left-4 font-mono-tech text-[10px] text-[#556c82]" id="previewDimensionLabel">
-          FORMAT : CR-80 LANDSCAPE // FRONT SIDE
+      <!-- Card Render Container -->
+      <div id="cardViewportBox" class="w-full min-h-[380px] sm:min-h-[450px] bg-[#090f17] border border-[#1f2f40] rounded-2xl p-3 sm:p-8 flex flex-col items-center justify-center relative overflow-hidden touch-pan-y">
+        <div class="w-full flex items-center justify-between gap-2 mb-2 sm:mb-0 sm:absolute sm:top-3 sm:left-4 sm:right-4 sm:w-auto z-10">
+          <div class="font-mono-tech text-[10px] text-[#556c82] truncate" id="previewDimensionLabel">
+            FORMAT : CR-80 LANDSCAPE // FRONT SIDE
+          </div>
+          <button type="button" onclick="toggleSide()" class="px-2.5 py-1 rounded bg-[#111c29] border border-[#2a4157] font-mono-tech text-[10px] text-[#88c0d0] hover:bg-[#19293b] cursor-pointer shrink-0">
+            ↻ 카드 뒤집기 (FLIP)
+          </button>
         </div>
-        <button type="button" onclick="toggleSide()" class="absolute top-2.5 right-4 font-mono-tech text-[10px] text-[#88c0d0] hover:underline cursor-pointer bg-transparent border-0">
-          ↻ 카드 뒤집기 (FLIP)
-        </button>
 
-        <div id="cardStage" class="my-4 transition-all duration-300 relative"></div>
+        <div id="cardScaleWrapper" class="w-full flex items-center justify-center my-2 sm:my-4 overflow-hidden">
+          <div id="cardStage" class="transition-transform duration-200 relative origin-center shrink-0"></div>
+        </div>
 
         <!-- ISOB Emergency Lockdown Overlay -->
         <div id="isobLockdownOverlay" class="hidden absolute inset-0 z-30 bg-[#07090e]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center border-2 border-[#d68b9a] rounded-2xl">
@@ -1549,6 +1549,25 @@
       }
 
       scheduleIsobCheck(isRevoked);
+      updateResponsiveCardScale();
+    }
+
+    function updateResponsiveCardScale() {
+      const box = document.getElementById('cardViewportBox');
+      const wrapper = document.getElementById('cardScaleWrapper');
+      const stage = document.getElementById('cardStage');
+      if (!box || !wrapper || !stage) return;
+
+      const isPort = currentOrientation === 'portrait';
+      const naturalW = isPort ? 340 : 540;
+      const naturalH = isPort ? 540 : 340;
+      const availW = Math.max(240, box.clientWidth - (window.innerWidth < 640 ? 24 : 64));
+      const scale = Math.min(1, availW / naturalW);
+
+      stage.style.width = naturalW + 'px';
+      stage.style.height = naturalH + 'px';
+      stage.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
+      wrapper.style.height = Math.round(naturalH * scale) + 'px';
     }
 
     const EMBLEM_PALETTES = {
@@ -2420,7 +2439,25 @@
       initPresets();
       renderCard();
       window.switchPage('landing');
+
+      const vpBox = document.getElementById('cardViewportBox');
+      if (vpBox) {
+        let sx = 0, sy = 0;
+        vpBox.addEventListener('touchstart', (e) => {
+          sx = e.changedTouches[0].screenX;
+          sy = e.changedTouches[0].screenY;
+        }, { passive: true });
+        vpBox.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].screenX - sx;
+          const dy = e.changedTouches[0].screenY - sy;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            toggleSide();
+          }
+        }, { passive: true });
+      }
     });
+
+    window.addEventListener('resize', updateResponsiveCardScale);
   </script>
 </body>
 </html>
