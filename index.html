@@ -909,6 +909,93 @@
     let currentEmblemPalette = 'ice';
     let isobLockdownTimer = null;
     let isobCountdownInterval = null;
+    const ID_GEN_STORAGE_KEY = 'isoc_id_generator_state_v1';
+
+    function saveGeneratorState() {
+      try {
+        const payload = {
+          callsign: document.getElementById('inCallsign').value,
+          serial: document.getElementById('inSerial').value,
+          bureau: document.getElementById('inBureau').value,
+          rank: document.getElementById('inRank').value,
+          origin: document.getElementById('inOrigin').value,
+          bio: document.getElementById('inBio').value,
+          loadout: document.getElementById('inLoadout').value,
+          status: document.getElementById('inStatus').value,
+          note: document.getElementById('inNote').value,
+          photoUrl: currentPhotoUrl,
+          photoZoom: document.getElementById('photoZoom').value,
+          photoPosX: document.getElementById('photoPosX').value,
+          photoPosY: document.getElementById('photoPosY').value,
+          orientation: currentOrientation,
+          side: currentSide,
+          palette: currentEmblemPalette
+        };
+        localStorage.setItem(ID_GEN_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Ignore quota exceeded on huge images
+      }
+    }
+
+    function loadGeneratorState() {
+      try {
+        const raw = localStorage.getItem(ID_GEN_STORAGE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        if (!s) return false;
+
+        if (s.callsign !== undefined) document.getElementById('inCallsign').value = s.callsign;
+        if (s.serial !== undefined) document.getElementById('inSerial').value = s.serial;
+        if (s.bureau !== undefined) document.getElementById('inBureau').value = s.bureau;
+        if (s.rank !== undefined) {
+          document.getElementById('inRank').value = s.rank;
+          syncRankDropdown(s.rank);
+        }
+        if (s.origin !== undefined) document.getElementById('inOrigin').value = s.origin;
+        if (s.bio !== undefined) document.getElementById('inBio').value = s.bio;
+        if (s.loadout !== undefined) {
+          document.getElementById('inLoadout').value = s.loadout;
+          syncSectorDropdown(s.loadout);
+        }
+        if (s.status !== undefined) document.getElementById('inStatus').value = s.status;
+        if (s.note !== undefined) document.getElementById('inNote').value = s.note;
+        if (s.photoUrl !== undefined) currentPhotoUrl = s.photoUrl;
+        if (s.photoZoom !== undefined) document.getElementById('photoZoom').value = s.photoZoom;
+        if (s.photoPosX !== undefined) document.getElementById('photoPosX').value = s.photoPosX;
+        if (s.photoPosY !== undefined) document.getElementById('photoPosY').value = s.photoPosY;
+
+        if (s.palette && EMBLEM_PALETTES[s.palette]) {
+          applyEmblemPalette(s.palette);
+        }
+        if (s.orientation === 'portrait' || s.orientation === 'landscape') {
+          currentOrientation = s.orientation;
+          const btnL = document.getElementById('btnLandscape');
+          const btnP = document.getElementById('btnPortrait');
+          if (currentOrientation === 'landscape') {
+            btnL.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#88c0d0] text-[#071019] shadow cursor-pointer';
+            btnP.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-[#9db0c2] hover:text-white cursor-pointer';
+          } else {
+            btnP.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#88c0d0] text-[#071019] shadow cursor-pointer';
+            btnL.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-[#9db0c2] hover:text-white cursor-pointer';
+          }
+        }
+        if (s.side === 'front' || s.side === 'back') {
+          currentSide = s.side;
+          const btnF = document.getElementById('btnFront');
+          const btnB = document.getElementById('btnBack');
+          if (currentSide === 'front') {
+            btnF.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#ebcb8b] text-[#071019] shadow cursor-pointer';
+            btnB.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-[#9db0c2] hover:text-white cursor-pointer';
+          } else {
+            btnB.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-[#ebcb8b] text-[#071019] shadow cursor-pointer';
+            btnF.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-[#9db0c2] hover:text-white cursor-pointer';
+          }
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     function clearIsobTimers() {
       if (isobLockdownTimer) {
@@ -1098,6 +1185,7 @@
       document.getElementById('photoZoom').value = 100;
       document.getElementById('photoPosX').value = 50;
       document.getElementById('photoPosY').value = 25;
+      try { localStorage.removeItem(ID_GEN_STORAGE_KEY); } catch (e) {}
       renderCard();
       showToast('사관후보생 기본 템플릿으로 초기화되었습니다.');
     }
@@ -1555,6 +1643,7 @@
 
       scheduleIsobCheck(isRevoked);
       updateResponsiveCardScale();
+      saveGeneratorState();
     }
 
     function updateResponsiveCardScale() {
@@ -2517,8 +2606,12 @@
 
     window.addEventListener('DOMContentLoaded', function () {
       initPresets();
+      const restored = loadGeneratorState();
       renderCard();
-      window.switchPage('landing');
+      window.switchPage(restored ? 'card' : 'landing');
+      if (restored) {
+        showToast('이전 ID 카드 작업 기록을 자동으로 불러왔습니다.');
+      }
 
       const vpBox = document.getElementById('cardViewportBox');
       if (vpBox) {
