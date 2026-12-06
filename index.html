@@ -2401,10 +2401,32 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
+        // Save shared payload in localStorage & embed metadata in PNG for 100% accurate scanner sync
+        const cardMetaPayload = {
+          v: 1,
+          callsign,
+          serial,
+          bureau: bureauKey,
+          rank,
+          origin,
+          bio,
+          loadout,
+          status: statusKey,
+          note,
+          palette: currentEmblemPalette,
+          isPortrait
+        };
+        try {
+          localStorage.setItem('isoc_latest_issued_card_v1', JSON.stringify(cardMetaPayload));
+        } catch (e) {}
+
+        const rawDataUrl = canvas.toDataURL('image/png');
+        const finalDataUrl = await embedPngTextMetadata(rawDataUrl, 'ISOC_CARD_META', JSON.stringify(cardMetaPayload));
+
         const link = document.createElement('a');
         const safeName = callsign.replace(/[^a-zA-Z0-9_-]/g, '_');
         link.download = `ISOC_ID_${safeName}_${currentOrientation.toUpperCase()}_${currentSide.toUpperCase()}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = finalDataUrl;
         link.click();
         showToast(`ID 카드 ${currentSide === 'front' ? '앞면' : '뒷면'} 고해상도 PNG 파일이 저장되었습니다.`);
       } catch (err) {
@@ -2438,6 +2460,59 @@
       window._toastTimer = setTimeout(() => {
         el.classList.add('hidden');
       }, 3200);
+    }
+
+    // Embed UTF-8 JSON metadata into PNG tEXt chunk so the notebook scanner reads it with 100% accuracy
+    async function embedPngTextMetadata(dataUrl, keyword, textValue) {
+      try {
+        const res = await fetch(dataUrl);
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const encoder = new TextEncoder();
+        const keyBytes = encoder.encode(keyword);
+        const valBytes = encoder.encode(textValue);
+        const chunkData = new Uint8Array(keyBytes.length + 1 + valBytes.length);
+        chunkData.set(keyBytes, 0);
+        chunkData[keyBytes.length] = 0;
+        chunkData.set(valBytes, keyBytes.length + 1);
+
+        const typeBytes = encoder.encode('tEXt');
+        const crcInput = new Uint8Array(4 + chunkData.length);
+        crcInput.set(typeBytes, 0);
+        crcInput.set(chunkData, 4);
+
+        let crc = 0xffffffff;
+        for (let i = 0; i < crcInput.length; i++) {
+          crc ^= crcInput[i];
+          for (let j = 0; j < 8; j++) {
+            crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+          }
+        }
+        crc = (crc ^ 0xffffffff) >>> 0;
+
+        const fullChunk = new Uint8Array(12 + chunkData.length);
+        const dv = new DataView(fullChunk.buffer);
+        dv.setUint32(0, chunkData.length, false);
+        fullChunk.set(typeBytes, 4);
+        fullChunk.set(chunkData, 8);
+        dv.setUint32(8 + chunkData.length, crc, false);
+
+        // Insert right before the final IEND chunk (last 12 bytes)
+        const insertPos = bytes.length - 12;
+        const out = new Uint8Array(bytes.length + fullChunk.length);
+        out.set(bytes.subarray(0, insertPos), 0);
+        out.set(fullChunk, insertPos);
+        out.set(bytes.subarray(insertPos), insertPos + fullChunk.length);
+
+        const blob = new Blob([out], { type: 'image/png' });
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return dataUrl;
+      }
     }
 
     window.addEventListener('DOMContentLoaded', function () {
